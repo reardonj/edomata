@@ -39,9 +39,11 @@ object CommandStore {
       set: Ref[F, HashSet[String]]
   ) extends CommandStore[F] {
     def append(cmd: CommandMessage[?]): F[Unit] =
-      cache.add(cmd.id, ()).flatMap {
-        case Some((id, _)) => set.update(_ - id + cmd.id)
-        case None          => set.update(_ + cmd.id)
+      cmd.id.traverse_ { cmdId =>
+        cache.add(cmdId, ()).flatMap {
+          case Some((id, _)) => set.update(_ - id + cmdId)
+          case None          => set.update(_ + cmdId)
+        }
       }
     def contains(id: String): F[Boolean] = set.get.map(_.contains(id))
   }

@@ -54,12 +54,12 @@ private final class SkunkCQRSRepository[F[_]: Clock, S, N](
 
   override def load(cmd: CommandMessage[?]): F[CommandState[S]] =
     pool.use(s =>
-      s.prepare(cmds.count)
-        .flatMap(_.unique(cmd.id))
-        .flatMap(c =>
-          if c != 0 then redundant
-          else _get(s, cmd.address).widen
-        )
+      cmd.id
+        .traverse(id => s.prepare(cmds.count).flatMap(_.unique(id)))
+        .flatMap {
+          case Some(c) if c != 0 => redundant
+          case _                 => _get(s, cmd.address).widen
+        }
     )
 
   override def save(
@@ -92,10 +92,12 @@ private final class SkunkCQRSRepository[F[_]: Clock, S, N](
             .flatMap(_.execute(ns))
             .assertInserted(ns.size) >> handler(n)(s)
         }
-        _ <- s
-          .prepare(cmds.insert)
-          .flatMap(_.execute(ctx))
-          .assertInserted
+        _ <- ctx.id.traverse_ { _ =>
+          s
+            .prepare(cmds.insert)
+            .flatMap(_.execute(ctx))
+            .assertInserted
+        }
       } yield ()
     }
     .adaptErr { case SqlState.UniqueViolation(ex) =>

@@ -60,7 +60,7 @@ abstract class BackendCompatibilitySuite(
   )
 
   check("Must load for non existing command id") { s =>
-    val newCommand = redundantCommand.copy(id = s"new-${redundantCommand.id}")
+    val newCommand = redundantCommand.copy(id = s"new-${redundantCommand.id}".some)
     for {
       ref <- IO.ref(Option.empty[RequestContext[Any, Int]])
       _ <- s.compile(Edomaton.run(e => ref.set(e.some))).apply(newCommand)

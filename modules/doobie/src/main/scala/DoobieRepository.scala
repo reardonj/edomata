@@ -53,14 +53,13 @@ private final class DoobieRepository[F[_], S, E, R, N](
     clock.realTimeInstant.map(i => i.atOffset(ZoneOffset.UTC))
 
   def load(cmd: CommandMessage[?]): F[CommandState[S, E, R]] =
-    cmds
-      .count(cmd.id)
-      .unique
-      .transact(trx)
-      .flatMap(c =>
-        if c != 0 then redundant
-        else repository.get(cmd.address).widen
-      )
+
+    cmd.id
+      .traverse(cmds.count(_).unique.transact(trx))
+      .flatMap {
+        case Some(c) if c != 0 => redundant
+        case _                 => repository.get(cmd.address).widen
+      }
 
   def append(
       ctx: RequestContext[?, ?],

@@ -38,7 +38,7 @@ final case class RequestContext[+C, +S](
   *   Command payload which is your command model
   */
 final case class CommandMessage[+C](
-    id: String,
+    id: Option[String],
     time: Instant,
     address: String,
     payload: C,
@@ -54,11 +54,24 @@ object CommandMessage {
       address: String,
       payload: C
   ): CommandMessage[C] = CommandMessage(
-    id = id,
+    id = Some(id),
     time = time,
     address = address,
     payload,
-    MessageMetadata(id)
+    MessageMetadata(Some(id))
+  )
+
+  /** Constructs a command message a the root of a chain of messages */
+  def apply[C](
+      time: Instant,
+      address: String,
+      payload: C
+  ): CommandMessage[C] = CommandMessage(
+    id = None,
+    time = time,
+    address = address,
+    payload,
+    MessageMetadata(None)
   )
 
   extension [C, M](cmd: CommandMessage[C]) {
@@ -75,7 +88,7 @@ object CommandMessage {
     /** Derives a new metadata for the next message in chain that is linked to
       * this one
       */
-    def deriveMeta: MessageMetadata = cmd.metadata.copy(causation = cmd.id.some)
+    def deriveMeta: MessageMetadata = cmd.metadata.copy(causation = cmd.id)
   }
 }
 
@@ -87,7 +100,10 @@ final case class MessageMetadata(
 object MessageMetadata {
 
   /** Consturcts a root chain metadata */
-  def apply(id: String): MessageMetadata = MessageMetadata(id.some, id.some)
+  def apply(id: String): MessageMetadata = MessageMetadata(id.some)
+
+  /** Consturcts a root chain metadata */
+  def apply(id: Option[String]): MessageMetadata = MessageMetadata(id, id)
 
   /** Consturcts a metadata */
   def apply(correlation: String, causation: String): MessageMetadata =

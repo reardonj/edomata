@@ -44,12 +44,12 @@ private final class SkunkRepository[F[_], S, E, R, N](
     CommandState.Redundant.pure[F]
 
   def load(cmd: CommandMessage[?]): F[CommandState[S, E, R]] =
-    pool
-      .use(_.prepare(cmds.count).flatMap(_.unique(cmd.id)))
-      .flatMap(c =>
-        if c != 0 then redundant
-        else repository.get(cmd.address).widen
-      )
+    cmd.id
+      .traverse(id => pool.use(_.prepare(cmds.count).flatMap(_.unique(id))))
+      .flatMap {
+        case Some(c) if c != 0 => redundant
+        case _                 => repository.get(cmd.address).widen
+      }
 
   def append(
       ctx: RequestContext[?, ?],
@@ -83,10 +83,12 @@ private final class SkunkRepository[F[_], S, E, R, N](
             .flatMap(_.execute(ns))
             .assertInserted(ns.size)
         }
-        _ <- s
-          .prepare(cmds.insert)
-          .flatMap(_.execute(ctx.command))
-          .assertInserted
+        _ <- ctx.command.id.traverse_ { _ =>
+          s
+            .prepare(cmds.insert)
+            .flatMap(_.execute(ctx.command))
+            .assertInserted
+        }
       } yield ()
     }
     .adaptErr { case SqlState.UniqueViolation(ex) =>

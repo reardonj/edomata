@@ -100,7 +100,7 @@ class CachedRepositorySuite extends CatsEffectSuite {
           )
         )
       )
-      _ <- c.all.assertEquals(Set(someCmd.id))
+      _ <- c.all.assertEquals(someCmd.id.toSet)
       _ <- repo.listActions.assertEquals(
         List(
           FakeRepository.Actions.Appended(

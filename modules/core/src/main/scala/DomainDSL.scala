@@ -103,7 +103,7 @@ final class DomainDSL[C, S, E, R, N](
   def metadata[F[_]: Monad]: App[F, MessageMetadata] =
     Edomaton.read.map(_.command.metadata)
 
-  def messageId[F[_]: Monad]: App[F, String] =
+  def messageId[F[_]: Monad]: App[F, Option[String]] =
     Edomaton.read.map(_.command.id)
 
   def command[F[_]: Monad]: App[F, C] =

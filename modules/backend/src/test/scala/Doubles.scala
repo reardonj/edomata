@@ -16,6 +16,7 @@
 
 package edomata.backend
 
+import cats.syntax.all.*
 import cats.effect.IO
 import cats.effect.kernel.Ref
 import edomata.core.*
@@ -33,7 +34,8 @@ object YesManCommandStore extends CommandStore[IO] {
 final class FakeCommandStore(
     states: Ref[IO, Set[String]]
 ) extends CommandStore[IO] {
-  def append(cmd: CommandMessage[?]): IO[Unit] = states.update(_ + cmd.id)
+  def append(cmd: CommandMessage[?]): IO[Unit] =
+    cmd.id.traverse_(id => states.update(_ + id))
   def contains(id: String): IO[Boolean] = states.get.map(_.contains(id))
   def all: IO[Set[String]] = states.get
 }

@@ -56,13 +56,12 @@ private final class DoobieCQRSRepository[F[_]: Concurrent: Clock, S, N](
   private val currentTime: F[OffsetDateTime] =
     Clock[F].realTimeInstant.map(i => i.atOffset(ZoneOffset.UTC))
 
-  override def load(cmd: CommandMessage[?]): F[CommandState[S]] = cmds
-    .count(cmd.id)
-    .unique
-    .flatMap(c =>
-      if c != 0 then redundant
-      else _get(cmd.address).widen
-    )
+  override def load(cmd: CommandMessage[?]): F[CommandState[S]] = cmd.id
+    .traverse(cmds.count(_).unique)
+    .flatMap {
+      case Some(c) if c != 0 => redundant
+      case _                 => _get(cmd.address).widen
+    }
     .transact(trx)
 
   override def save(

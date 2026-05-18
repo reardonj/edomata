@@ -35,8 +35,9 @@ private final class CachedRepository[F[_]: Monad, S, E] private (
 
   override def get(id: StreamId): F[AggregateState[S]] = underlying.get(id)
 
-  override def load(cmd: CommandMessage[?]): F[CommandState[S]] = commands
-    .contains(cmd.id)
+  override def load(cmd: CommandMessage[?]): F[CommandState[S]] = cmd.id
+    .traverse(commands.contains)
+    .map(_.getOrElse(false))
     .ifM(
       Redundant.pure,
       cache.get(cmd.address).flatMap {

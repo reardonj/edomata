@@ -206,7 +206,7 @@ CREATE TABLE IF NOT EXISTS $table (
       timestamptz.imap(_.toInstant)(_.atOffset(ZoneOffset.UTC))
 
     private val command: Encoder[CommandMessage[?]] =
-      (text *: text *: instant).contramap(c => (c.id, c.address, c.time))
+      (text *: text *: instant).contramap(c => (c.id.getOrElse(""), c.address, c.time))
 
     def insert: Command[CommandMessage[?]] = sql"""
 insert into $table (id, address, "time") values ($command);

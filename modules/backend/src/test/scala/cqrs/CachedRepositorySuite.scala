@@ -64,8 +64,8 @@ class CachedRepositorySuite extends CatsEffectSuite {
       cmds <- FakeCommandStore()
       repo = CachedRepository.from(und, cmds, cache)
 
-      _ <- repo.save(someCmd.copy(id = "new"), 3, "state new", Chain.nil)
-      _ <- repo.save(someCmd.copy(id = "old"), 2, "state old", Chain(4, 5, 6))
+      _ <- repo.save(someCmd.copy(id = "new".some), 3, "state new", Chain.nil)
+      _ <- repo.save(someCmd.copy(id = "old".some), 2, "state old", Chain(4, 5, 6))
 
       _ <- cache.get("sut").assertEquals(AggregateState("state new", 4).some)
       _ <- cmds.all.assertEquals(Set("new", "old"))
@@ -102,7 +102,7 @@ class CachedRepositorySuite extends CatsEffectSuite {
 
       _ <- repo.load(someCmd).assertEquals(CommandState.Redundant)
       _ <- repo
-        .load(someCmd.copy(id = "new cmdId"))
+        .load(someCmd.copy(id = "new cmdId".some))
         .assertEquals(AggregateState("new state", 3))
     } yield ()
   }

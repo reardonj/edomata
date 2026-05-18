@@ -105,7 +105,7 @@ final class CQRSDomainDSL[C, S, R, N](
   inline def metadata[F[_]: Monad]: App[F, MessageMetadata] =
     Stomaton.context.map(_.metadata)
 
-  inline def messageId[F[_]: Monad]: App[F, String] =
+  inline def messageId[F[_]: Monad]: App[F, Option[String]] =
     Stomaton.context.map(_.id)
 
   inline def command[F[_]: Monad]: App[F, C] =

@@ -32,15 +32,17 @@ final class CachedRepository[F[_]: Concurrent, S, E, R, N](
   private val redundant: F[CommandState[S, E, R]] =
     CommandState.Redundant.pure[F]
 
-  def load(cmd: CommandMessage[?]): F[CommandState[S, E, R]] = cmds
-    .contains(cmd.id)
-    .ifM(
-      redundant,
-      snapshot.getFast(cmd.address).flatMap {
-        case Some(s) => s.pure
-        case None    => underlying.load(cmd)
-      }
-    )
+  def load(cmd: CommandMessage[?]): F[CommandState[S, E, R]] =
+    cmd.id
+      .traverse(cmds.contains)
+      .map(_.getOrElse(false))
+      .ifM(
+        redundant,
+        snapshot.getFast(cmd.address).flatMap {
+          case Some(s) => s.pure
+          case None    => underlying.load(cmd)
+        }
+      )
 
   def append(
       ctx: RequestContext[?, ?],
